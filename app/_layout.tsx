@@ -23,6 +23,8 @@ export default function RootLayout() {
         <Stack.Screen name="wake-up-time" options={{ headerShown: false }} />
         <Stack.Screen name="sleep-time" options={{ headerShown: false }} />
         <Stack.Screen name="home" options={{ headerShown: false }} />
+        <Stack.Screen name="habits" options={{ headerShown: false }} />
+        <Stack.Screen name="create-habit" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />

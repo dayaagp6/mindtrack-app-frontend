@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useRef } from "react";
 import {
   SafeAreaView,
   View,
@@ -7,16 +7,19 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  Animated,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import Add from '@/assets/images/add.svg';
+import Add from "@/assets/images/add.svg";
+import Sidebar from "@/components/side-bar";
+import { useRouter } from "expo-router";
 
 const { width } = Dimensions.get("window");
 
 // === Utilidad para obtener esta semana (lunes a domingo) ===
 const getCurrentWeek = () => {
   const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Domingo, 1 = Lunes...
+  const dayOfWeek = today.getDay();
   const monday = new Date(today);
   monday.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
 
@@ -28,38 +31,63 @@ const getCurrentWeek = () => {
 };
 
 export default function HomeScreen() {
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const fabScale = useRef(new Animated.Value(1)).current;
+
   const weekDays = getCurrentWeek();
   const today = new Date().getDate();
+
+  const handleAddPress = () => {
+    Animated.sequence([
+      Animated.timing(fabScale, {
+        toValue: 0.85,
+        duration: 120,
+        useNativeDriver: true,
+      }),
+      Animated.spring(fabScale, {
+        toValue: 1,
+        friction: 4,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
-
-        {/* Header */}
+        {/* === HEADER === */}
         <View style={styles.headerRow}>
-          <TouchableOpacity style={styles.hamburger}>
+          <TouchableOpacity
+            style={styles.hamburger}
+            onPress={() => setSidebarOpen(true)}
+          >
             <View style={styles.bar} />
             <View style={[styles.bar, { width: 20 }]} />
             <View style={[styles.bar, { width: 14 }]} />
           </TouchableOpacity>
         </View>
 
-        {/* Content */}
+        {/* === CONTENT === */}
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
           <Text style={styles.title}>HOY</Text>
 
-          {/* Semana dinámica */}
+          {/* Semana */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.weekStrip}
-            contentContainerStyle={{ alignItems: "center" }}
           >
             {weekDays.map((date, i) => {
-              const label = date.toLocaleDateString("es-ES", { weekday: "short" });
+              const label = date.toLocaleDateString("es-ES", {
+                weekday: "short",
+              });
               const dayNumber = date.getDate();
               const isToday = dayNumber === today;
 
@@ -76,7 +104,6 @@ export default function HomeScreen() {
                   >
                     {label.charAt(0).toUpperCase() + label.slice(1)}
                   </Text>
-
                   <Text
                     style={[
                       styles.dayNumber,
@@ -88,51 +115,64 @@ export default function HomeScreen() {
                 </View>
               );
             })}
-
-            <Text style={styles.moreDays}>›››</Text>
+            <Text style={styles.moreDays}>{"> > >"}</Text>
           </ScrollView>
 
-          {/* Cards */}
-          {/* Card: Hábitos (Botón) */}
-            <TouchableOpacity
+          {/* Card Hábitos */}
+          <TouchableOpacity
             style={styles.card}
             activeOpacity={0.7}
-            >
+            onPress={() => router.push("/habits")}
+          >
             <View style={styles.cardRow}>
-                <View style={[styles.iconCircle, { backgroundColor: "#24aa60ff" }]}>
+              <View
+                style={[styles.iconCircle, { backgroundColor: "#24aa60ff" }]}
+              >
                 <Ionicons name="checkmark" size={38} color="white" />
-                </View>
-                <View style={styles.cardText}>
+              </View>
+              <View style={styles.cardText}>
                 <Text style={styles.cardTitle}>Hábitos</Text>
                 <Text style={styles.cardSubtitle}>Quiero construir</Text>
-                </View>
+              </View>
             </View>
-            </TouchableOpacity>
+          </TouchableOpacity>
 
-            {/* Card: Desafíos (Botón) */}
-            <TouchableOpacity
-            style={styles.card}
-            activeOpacity={0.7}
-            >
+          {/* Card Desafíos */}
+          <TouchableOpacity style={styles.card} activeOpacity={0.7}>
             <View style={styles.cardRow}>
-                <View style={[styles.iconCircle, { backgroundColor: "#eb2225ff" }]}>
+              <View
+                style={[styles.iconCircle, { backgroundColor: "#eb2225ff" }]}
+              >
                 <Ionicons name="close" size={38} color="white" />
-                </View>
-                <View style={styles.cardText}>
+              </View>
+              <View style={styles.cardText}>
                 <Text style={styles.cardTitle}>Desafíos</Text>
                 <Text style={styles.cardSubtitle}>Quiero romper</Text>
-                </View>
+              </View>
             </View>
-            </TouchableOpacity>
+          </TouchableOpacity>
 
-
-          <View style={{ height: 100 }} />
+          <View style={{ height: 120 }} />
         </ScrollView>
 
-        {/* Floating add button */}
-        <TouchableOpacity style={styles.fab}>
-        <Add width={68} height={68} />
-        </TouchableOpacity>
+        {/* === FAB ANIMADO === */}
+        <Animated.View
+          style={[
+            styles.fab,
+            {
+              transform: [{ scale: fabScale }],
+            },
+          ]}
+        >
+          <TouchableOpacity activeOpacity={0.8} onPress={handleAddPress}>
+            <Add width={68} height={68} />
+          </TouchableOpacity>
+        </Animated.View>
+
+        {/* === SIDEBAR === */}
+        {sidebarOpen && (
+          <Sidebar onClose={() => setSidebarOpen(false)} />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -142,16 +182,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#5B55C7" },
   container: { flex: 1, paddingHorizontal: 20 },
 
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 12,
-  },
-  hamburger: {
-    padding: 8,
-    marginTop: 24,
-  },
+  headerRow: { marginTop: 12 },
+  hamburger: { padding: 8, marginTop: 24 },
   bar: {
     height: 3,
     width: 26,
@@ -173,11 +205,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dayPillActive: {
-    backgroundColor: "#9B6BFF",
-    shadowColor: "#000",
-    elevation: 6,
-  },
+  dayPillActive: { backgroundColor: "#9B6BFF", elevation: 6 },
   dayLabel: { color: "rgba(255,255,255,0.8)", fontSize: 12 },
   dayLabelActive: { color: "white" },
   dayNumber: { color: "rgba(255,255,255,0.9)", fontWeight: "700" },
@@ -202,16 +230,15 @@ const styles = StyleSheet.create({
   },
   cardText: { flex: 1 },
   cardTitle: { color: "white", fontSize: 28, fontWeight: "800" },
-  cardSubtitle: { color: "rgba(255,255,255,0.85)", fontSize: 16, marginTop: 4 },
+  cardSubtitle: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 16,
+    marginTop: 4,
+  },
 
   fab: {
     position: "absolute",
     alignSelf: "center",
     bottom: 28,
-    width: 72,
-    height: 72,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  fabPlus: { color: "white", fontSize: 36, fontWeight: "700" },
 });
